@@ -1,0 +1,101 @@
+KUBERNETES DEPLOYMENT, LOAD BALANCING AND SELF-HEALING
+
+1. CREATE PROJECT FOLDER AND YAML FILES
+
+Create a project folder, open it in VS Code, and create these two files:
+
+- deployment.yaml
+- service.yaml
+
+2. STEP 1 - DEPLOY AND EXPOSE THE APPLICATION
+
+Run these commands in the VS Code terminal:
+
+kubectl apply -f deployment.yaml
+# Creates the Deployment with 2 pod replicas.
+
+kubectl apply -f service.yaml
+# Exposes the pods through web-app-service.
+
+kubectl get deployments
+# Checks desired and ready replica counts.
+
+kubectl get services
+# Lists Services, IP addresses, and ports.
+
+kubectl get pods
+# Lists pods and checks their status (Running/Ready).
+
+kubectl get pods -o wide
+# Shows pod statuses and internal IP addresses.
+
+kubectl port-forward service/web-app-service 9091:80
+# Maps local port 9091 to service port 80.
+
+Open this URL in your browser:
+http://localhost:9091
+
+
+3. STEP 2 - LOAD-BALANCING COMMANDS
+
+Check the Service configuration and its pod endpoints:
+
+kubectl describe service web-app-service
+
+Start a temporary curl client pod with an interactive shell:
+
+kubectl run test-client --image=curlimages/curl --restart=Never -it --rm -- sh
+
+Inside the test-client shell, run:
+
+for i in $(seq 1 20); do
+  echo "Request $i"
+  curl -s http://web-app-service
+  echo
+done
+
+# Sends 20 requests to verify load balancing.
+
+Example observation after testing:
+
+Server 10.1.0.21 -> handled 9 requests
+Server 10.1.0.22 -> handled 11 requests
+
+Note: The actual pod IP addresses and request distribution may differ.
+
+
+4. STEP 3 - SELF-HEALING AND AVAILABILITY COMMANDS
+
+Start a temporary curl client pod:
+
+kubectl run test-client --image=curlimages/curl --restart=Never -it --rm -- sh
+
+Inside the test-client shell, run:
+
+while true; do
+  curl -s http://web-app-service
+  echo
+  sleep 1
+done
+
+# Continuously sends requests to verify service availability.
+
+In another terminal, check the pods:
+
+kubectl get pods
+
+Delete one pod to simulate failure:
+
+kubectl delete pod <podname>
+
+Replace <podname> with the actual name of one of your application pods.
+
+Watch Kubernetes recreate the deleted pod:
+
+kubectl get pods -w
+
+# Kubernetes should create a replacement pod to maintain the
+# Deployment's desired replica count of 2.
+
+
+END OF PROCEDURE
